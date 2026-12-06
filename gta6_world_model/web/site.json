@@ -21,6 +21,7 @@
     "inference.mp4": "media/inference.mp4",
     "latent_steering.mp4": "media/latent_steering.mp4",
     "anchors.mp4": "media/anchors.mp4",
-    "anchors_chart.mp4": "media/anchors_chart.mp4"
+    "anchors_chart.mp4": "media/anchors_chart.mp4",
+    "cards/": "media/cards/"
   }
 }
