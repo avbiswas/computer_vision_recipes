@@ -1,4 +1,4 @@
-"""Build the cv.neuralavb.com site into dist/, and upload large files to R2.
+"""Build the vision.neuralavb.com site into dist/, and upload large files to R2.
 
 Two kinds of content:
   * text (HTML / JS / small JSON) is in git. CI (Cloudflare Workers Builds) runs this script and `wrangler deploy`
@@ -9,7 +9,7 @@ Two kinds of content:
 Every project that wants a page has a `web/site.json` next to its `web/index.html`:
 
   {
-    "slug": "meme-search",                       # URL: cv.neuralavb.com/meme-search/
+    "slug": "meme-search",                       # URL: vision.neuralavb.com/meme-search/
     "title": "Meme search", "blurb": "...", "tags": ["CLIP"], "order": 1,
     "card": "../../images/meme.png",              # landing-page picture -> R2 <slug>/card.png
     "files": ["index.html", "app.js"],            # in git; copied to dist/<slug>/

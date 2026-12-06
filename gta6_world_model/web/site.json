@@ -1,0 +1,26 @@
+{
+  "slug": "gta6-world-model",
+  "title": "GTA-6 World Model",
+  "blurb": "Deep dive into Diffusion Transformers, and training tiny world models from scratch to simulate the world of GTA-6",
+  "tags": [
+    "VAE",
+    "Diffusion transformer",
+    "video"
+  ],
+  "order": 0,
+  "card": "../card.png",
+  "files": [
+    "index.html"
+  ],
+  "r2": {
+    "hero.mp4": "media/hero.mp4",
+    "vae.mp4": "media/vae.mp4",
+    "uncond_path.mp4": "media/uncond_path.mp4",
+    "action_injection.png": "media/action_injection.png",
+    "steer.mp4": "media/steer.mp4",
+    "inference.mp4": "media/inference.mp4",
+    "latent_steering.mp4": "media/latent_steering.mp4",
+    "anchors.mp4": "media/anchors.mp4",
+    "anchors_chart.mp4": "media/anchors_chart.mp4"
+  }
+}

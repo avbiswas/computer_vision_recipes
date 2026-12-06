@@ -1,5 +1,5 @@
 {
-	// cv.neuralavb.com: static pages from dist/ (built by site/build.py) + large model files from R2 under /r2/*.
+	// vision.neuralavb.com: static pages from dist/ (built by site/build.py) + large model files from R2 under /r2/*.
 	// Separate Worker from neural-avb-site and mechinterp-book, so each deploys independently.
 	"$schema": "https://unpkg.com/wrangler/config-schema.json",
 	"name": "cv-speedrun",
@@ -26,7 +26,7 @@
 	],
 	"routes": [
 		{
-			"pattern": "cv.neuralavb.com",
+			"pattern": "vision.neuralavb.com",
 			"custom_domain": true
 		}
 	]

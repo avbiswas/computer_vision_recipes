@@ -1,4 +1,4 @@
-// cv.neuralavb.com
+// vision.neuralavb.com
 // Static pages come from dist/ (built in CI from git) and never reach this code.
 // /r2/<key> serves the big, git-ignored files (models, data, images, videos) from the R2 bucket.
 //  * The edge cache key includes the R2 etag, so a re-uploaded file is served at once (no stale cache).

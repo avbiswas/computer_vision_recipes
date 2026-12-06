@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTA-6 World Model · CV Projects</title>
+<meta name="description" content="An action-conditioned diffusion transformer trained on 47 minutes of my GTA 6 driving. Steer with a controller and the model generates the next frames.">
+<meta property="og:title" content="GTA-6 World Model">
+<meta property="og:description" content="Deep dive into Diffusion Transformers, and training tiny world models from scratch to simulate the world of GTA-6">
+<meta property="og:image" content="https://vision.neuralavb.com/r2/gta6-world-model/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .links { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
+  .links a { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-size: 14px; }
+  .yt { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; max-width: 1100px; margin: 22px auto; }
+  .card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #111318; }
+  .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #000; border-radius: 0; cursor: zoom-in; }
+  .card .cb { padding: 12px 15px 15px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card h3 .n { color: var(--dim); font-weight: 500; margin-right: 6px; }
+  .card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); }
+  .lb { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; }
+  .lb.on { display: flex; } .lb img { max-width: 96vw; max-height: 92vh; border-radius: 8px; }
+  .tweet { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .tweet .twitter-tweet { margin: 0 auto !important; }
+  figure img { width: 100%; display: block; border-radius: 12px; }
+  .stack { display: grid; gap: 16px; justify-items: center; }
+  .stack .chart { max-width: 720px; }
+</style>
+</head>
+<body>
+<nav class="top"><div class="top-in">
+  <a class="home" href="/">CV Projects</a><span class="sp"></span>
+  <a class="hide-sm" href="#what">World models</a><a href="#data">Data</a><a href="#vae">VAE</a><a href="#dit">Video model</a><a class="hide-sm" href="#anchors">Anchors</a><a href="#actions">Actions</a><a class="hide-sm" href="#inference">Inference</a>
+  <span class="nav-sep"></span><a class="ext" href="https://github.com/avbiswas/diffusion-world-models" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://youtu.be/dw0XFQ4SPc8" target="_blank" rel="noopener">YouTube</a>
+</div></nav>
+
+<main class="wrap">
+<article>
+<header class="hero prose">
+  <h1>GTA-6 World Model</h1>
+  <p class="lede">A controller goes in, and a neural network renders the game frame by frame. No game engine: every frame is generated.</p>
+  <p class="status-line">VAE (8.5M) + diffusion transformer (30M) · 84,681 frames of my own driving · ~14 fps on a MacBook</p>
+  <div class="links">
+    <a href="https://github.com/avbiswas/diffusion-world-models" target="_blank" rel="noopener">Code</a>
+    <a href="https://huggingface.co/avbiswas/diffusion-world-models" target="_blank" rel="noopener">Weights</a>
+    <a href="https://huggingface.co/datasets/avbiswas/gta-6-driving-84K" target="_blank" rel="noopener">Dataset</a>
+  </div>
+</header>
+
+<div class="prose"><p>You can also watch this on <a href="https://youtu.be/dw0XFQ4SPc8">YouTube</a>.</p></div>
+<figure class="wide">
+  <div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/dw0XFQ4SPc8" title="GTA 6 world model (YouTube)" loading="lazy"
+    allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+</figure>
+
+<div class="prose">
+<h2 id="what">What is a world model?</h2>
+<p>World models (some people call them &ldquo;neural computers&rdquo;) can be built in many ways. I went with an action-conditioned diffusion transformer, which is probably the most popular architecture for this right now.</p>
+<p>The idea: we train a neural network that takes the past frames plus whatever the player is pressing right now, and generates the next few frames. Those frames go back in as the new past, so the whole game runs inside the network. To train it and still play it live at a decent frame rate, every part has to be as lightweight as we can make it.</p>
+</div>
+<figure class="wide">
+  <video src="/r2/gta6-world-model/hero.mp4" autoplay muted loop playsinline></video>
+  <figcaption>Controller → network → generated game footage.</figcaption>
+</figure>
+
+<div class="prose">
+<h2 id="data">1. Data</h2>
+<p>A world model learns how the world reacts to your inputs, so for every frame we need two things: what the screen looked like, and what the player was doing. I drove around GTA 6 on my PS5 for about 47 minutes with an on-screen controller overlay recorded alongside the gameplay. Then some image processing (thank you Claude) reads the controls back off the overlay for every frame: steering, gas (R2) and brake (L2/X).</p>
+</div>
+<figure class="wide tweet">
+  <blockquote class="twitter-tweet" data-theme="dark" data-dnt="true" data-align="center"><a href="https://twitter.com/neural_avb/status/2128403614112649494">The GTA 6 driving dataset on X</a></blockquote>
+  <figcaption>84,681 frames + controller inputs, <a href="https://huggingface.co/datasets/avbiswas/gta-6-driving-84K">open on Hugging Face</a>.</figcaption>
+</figure>
+
+<div class="prose">
+<h2 id="vae">2. A VAE</h2>
+<p>We are training a diffusion transformer. But diffusion on raw pixels is expensive, so first we train a small conv VAE (8.5M params) to learn a compressed &ldquo;latent space&rdquo; representation. The diffusion model then does all its work in this much smaller space, and the VAE decoder turns the result back into pixels. The VAE stays frozen for everything after this, so the space the transformer learns in never moves under it.</p>
+</div>
+<figure class="wide">
+  <video src="/r2/gta6-world-model/vae.mp4" autoplay muted loop playsinline></video>
+  <figcaption>Real frames (bottom) → encoder → latents → decoder → rebuilt frames (top).</figcaption>
+</figure>
+
+<div class="prose">
+<h2 id="dit">3. The diffusion transformer, piece by piece</h2>
+<p>Now the main model: a tiny diffusion transformer (diffusers' SkyReels-V2, configured small), trained from scratch on the VAE latents. At this stage it has no inputs at all. We just want it to learn what driving in GTA looks like and dream up new drives. Each card below solves one problem on the way there.</p>
+</div>
+<div class="cards">
+  <div class="card"><img src="/r2/gta6-world-model/cards/flow.jpg" alt="Flow matching" loading="lazy"><div class="cb"><h3><span class="n">1</span>Flow matching</h3><p>How do you generate a frame from nothing? We start from pure noise and learn to walk toward a real frame. In flow matching that walk is a straight line from noise to frame, so at every point the network predicts just one thing: the <em>velocity</em>, which way each number should move and how far.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/steps.jpg" alt="Many small steps" loading="lazy"><div class="cb"><h3><span class="n">2</span>Many small steps</h3><p>Why not jump straight from noise to the frame? From pure noise the model can't know which of many possible frames it is heading to, so one big step lands on their average: a blur. Small steps let it commit bit by bit and correct course as the picture gets clearer. We use 20.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/latent.jpg" alt="Diffusion in latent space" loading="lazy"><div class="cb"><h3><span class="n">3</span>Diffusion in latent space</h3><p>Most of the numbers in a raw frame are redundant, and diffusion pays for every one of them. So the transformer denoises the VAE's compressed latents instead (24× fewer numbers), and only the final result is decoded back into pixels.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/patchify.jpg" alt="Patches become tokens" loading="lazy"><div class="cb"><h3><span class="n">4</span>Patches become tokens</h3><p>A transformer works on a list of tokens. So we cut each latent frame into small patches, and a linear layer turns each patch into one token vector. Unlike words in an LLM, there's no vocabulary to look up: the numbers go straight in.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/window.jpg" alt="A sliding window" loading="lazy"><div class="cb"><h3><span class="n">5</span>A sliding window</h3><p>A game never ends, so we can't generate the whole video at once. The model looks at a window of recent frames that are already finished, and fills in the next few from noise. Then the window slides forward and it does it again.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/adaln.jpg" alt="Timestep via adaLN" loading="lazy"><div class="cb"><h3><span class="n">6</span>Timestep via adaLN</h3><p>Cleaning up a nearly finished frame is a very different job from cleaning up pure static, so the network needs to know how noisy its input is. The noise level becomes a vector that scales and shifts the activations in every layer. Later, the controller inputs ride in through this exact same path.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/causal.jpg" alt="Block-causal attention" loading="lazy"><div class="cb"><h3><span class="n">7</span>Block-causal attention</h3><p>When you play, the future doesn't exist yet. So a frame may look at everything in the past and at the frames generated alongside it, but never ahead. That rule is what lets us generate the video block by block.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/rope.jpg" alt="3D RoPE" loading="lazy"><div class="cb"><h3><span class="n">8</span>3D RoPE</h3><p>Attention on its own has no idea where a token is. A patch should know it's the top-left of the frame from a second ago, not just &ldquo;some patch&rdquo;. RoPE rotates every token by its position in time, row and column, so attention can tell how far apart two tokens are in space and in time.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/forcing.jpg" alt="Diffusion forcing" loading="lazy"><div class="cb"><h3><span class="n">9</span>Diffusion forcing</h3><p>When we generate, the model's past frames are its own outputs, and they're never perfect. A model trained only on clean, real context lets those small errors pile up until the video melts. So in training every block gets its own random noise level, and the model learns to work from messy context too.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/loop.jpg" alt="Rollout with a KV cache" loading="lazy"><div class="cb"><h3><span class="n">10</span>Rollout with a KV cache</h3><p>To play live, it has to be fast. Past frames never look at the new block, so their attention keys and values don't change while we denoise it. We compute them once per block and reuse them for all 20 steps, the same trick LLMs use.</p></div></div>
+</div>
+<figure class="wide">
+  <video src="/r2/gta6-world-model/uncond_path.mp4" autoplay muted loop playsinline></video>
+  <figcaption>The unconditional model. Blue: one generated drive as a path through latent space (UMAP). Green: the closest real drives. It makes new paths, it does not copy.</figcaption>
+</figure>
+
+<div class="prose">
+<h2 id="anchors">4. Anchors: real frames as waypoints</h2>
+<p>Even with all that, long rollouts slowly drift away from anything that looks like a real road. One way to keep the model on track is to show it a real frame from the future, and let it fill in the drive up to that frame.</p>
+</div>
+<div class="cards">
+  <div class="card"><img src="/r2/gta6-world-model/cards/futures.jpg" alt="One past, many futures" loading="lazy"><div class="cb"><h3><span class="n">1</span>One past, many futures</h3><p>Why does it drift? From the same past frames, the car could turn, brake or crash. A model that tries to match all of those futures at once averages them, and over a long rollout that average wanders away from any real road.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/goal.jpg" alt="Two kinds of conditioning" loading="lazy"><div class="cb"><h3><span class="n">2</span>Two kinds of conditioning</h3><p>So we give the model more information. Either where to go (a real future frame, the <em>anchor</em>) or what the player is doing (the controller <em>actions</em>). Anchors come first; actions are part 5.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/ways.jpg" alt="Three ways to condition a transformer" loading="lazy"><div class="cb"><h3><span class="n">3</span>Three ways to condition a transformer</h3><p>There are three common ways to feed extra information into a transformer: add it to the input tokens, let the video tokens cross-attend to separate condition tokens, or turn it into one vector that scales and shifts every layer (adaLN).</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/ours.jpg" alt="Our anchoring: input + modulation" loading="lazy"><div class="cb"><h3><span class="n">4</span>Our anchoring: input + modulation</h3><p>We combine two of them. The anchor frame itself goes into the input, stacked onto every frame as extra channels, so each patch sees the anchor right at its own location: the <b>what</b>. How far ahead the anchor is goes in through adaLN, like the timestep: the <b>when</b>.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/token.jpg" alt="Alternative: anchor as an extra token" loading="lazy"><div class="cb"><h3><span class="n">5</span>Alternative: anchor as an extra token</h3><p>We also tried the anchor as cross-attention tokens. The problem: video tokens only get their position (RoPE) inside self-attention, so in cross-attention a patch can't easily find &ldquo;its&rdquo; spot in the anchor.</p></div></div>
+  <div class="card"><img src="/r2/gta6-world-model/cards/x0loss.jpg" alt="An extra loss on anchored frames" loading="lazy"><div class="cb"><h3><span class="n">6</span>An extra loss on anchored frames</h3><p>Training barely changes. We add one extra loss term on the frames that have an anchor, which checks the model's guess of the clean frame. That way it really lands on the anchor instead of just ending up somewhere near it.</p></div></div>
+</div>
+<div class="prose">
+<p>The final anchor model takes up to 3 anchors at once, and in training they show up at random distances ahead, sometimes even inside the block being generated. We also fine-tune it on context it generated itself (scheduled sampling), for the same reason as diffusion forcing: at play time its past is its own output. When we generate, we hand it one real frame every 2 seconds.</p>
+</div>
+<figure class="wide">
+  <div class="stack">
+    <video src="/r2/gta6-world-model/anchors.mp4" autoplay muted loop playsinline></video>
+    <video class="chart" src="/r2/gta6-world-model/anchors_chart.mp4" autoplay muted loop playsinline></video>
+  </div>
+  <figcaption>Top: real vs. no anchors vs. with anchors. Bottom: error against the real footage (LPIPS) over 64 test clips.</figcaption>
+</figure>
+
+<div class="prose">
+<h2 id="actions">5. The world model</h2>
+<p>Now the fun part: making the model listen to the controller. We don't start from scratch. The unconditional model already knows what driving looks like, so we fine-tune it to follow actions. The controller inputs (5 numbers per frame) go through a small MLP and get added to the timestep vector, so through adaLN they scale and shift every layer, the same path that tells the model how noisy its input is.</p><p>During training we sometimes hide the actions. That lets us use classifier-free guidance later: we compare the prediction with and without the controls, and push the output further toward what the controls ask for.</p>
+</div>
+<figure class="wide">
+  <img src="/r2/gta6-world-model/action_injection.png" alt="Controller inputs go through a small MLP, are added to the timestep embedding, and adaLN turns them into a scale and shift in every transformer block." loading="lazy">
+</figure>
+<figure class="wide">
+  <video src="/r2/gta6-world-model/steer.mp4" autoplay muted loop playsinline></video>
+  <figcaption>Same start, same noise. Only the steering is different.</figcaption>
+</figure>
+
+<div class="prose">
+<h2 id="inference">6. Inference</h2>
+<p>To play it, we generate 0.8 s of video at a time (one block of 4 frames). Each block starts as pure noise and gets 20 flow-matching steps, looking at the last 16 frames and whatever the controller is doing right now. The VAE decodes it, and an optional Real-ESRGAN ×4 upscaler makes it sharper.</p><p>Claude ported the model to MLX with a KV cache so it runs on my MacBook: about 280 ms per block on an M2 Max, so around 14 fps. That's faster than the model's own 5 fps, so it's kinda playable live.</p>
+</div>
+<figure class="wide">
+  <video src="/r2/gta6-world-model/inference.mp4" autoplay muted loop playsinline></video>
+  <figcaption>The generation loop.</figcaption>
+</figure>
+
+<div class="prose">
+<h2 id="latent">Steering in latent space</h2>
+<p>What does steering actually do inside the model? We keep the same 3 s of real driving as context and the same noise, hold the throttle, and change only the steering: hard left, slight left, straight, slight right, hard right. Then we place every generated frame on a map of the latent space built from the whole dataset.</p><p>Small steering inputs stay together in one bundle. Hard left and hard right break away toward the region where the crash frames live. So the controls don't just change pixels, they move the drive through latent space.</p>
+</div>
+<figure class="wide">
+  <video src="/r2/gta6-world-model/latent_steering.mp4" autoplay muted loop playsinline></video>
+  <figcaption>Every generated frame placed on a map of the whole dataset's latents.</figcaption>
+</figure>
+
+<div class="prose">
+<p>It would be super cool to train this on a much larger dataset some day (mine had just 84k frames), but I love these latent visualizations!</p>
+<h2 id="links">Code and links</h2>
+<ul class="papers">
+  <li><a href="https://github.com/avbiswas/diffusion-world-models">avbiswas/diffusion-world-models</a> <span class="why">All the code: VAE, diffusion transformer, training, rollouts, MLX port.</span></li>
+  <li><a href="https://huggingface.co/avbiswas/diffusion-world-models">Model weights</a> <span class="why">The VAE and every model.</span></li>
+  <li><a href="https://huggingface.co/datasets/avbiswas/gta-6-driving-84K">GTA 6 driving dataset (84K frames)</a> <span class="why">Frames + controller inputs.</span></li>
+  <li><a href="https://huggingface.co/docs/diffusers/main/en/api/models/skyreels_v2_transformer_3d">SkyReels-V2 transformer in diffusers</a> <span class="why">The backbone.</span></li>
+</ul>
+</div>
+</article>
+</main>
+<footer><div class="wrap">
+  <a href="/">All projects</a> · From <a href="https://www.youtube.com/@avb_fj">Neural Breakdown with AVB</a>
+</div></footer>
+<script src="/glossary.js" defer></script>
+<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+<div class="lb" id="lb"><img alt=""></div>
+<script>
+  const lb = document.getElementById("lb"), li = lb.querySelector("img");
+  document.querySelectorAll(".card img").forEach(i => i.addEventListener("click", () => { li.src = i.src; lb.classList.add("on"); }));
+  lb.addEventListener("click", () => lb.classList.remove("on"));
+  addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("on"); });
+</script>
+</body>
+</html>

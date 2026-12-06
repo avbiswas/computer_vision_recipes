@@ -1,4 +1,4 @@
-/* Glossary tooltips for cv.neuralavb.com (same idea as the mechinterp book).
+/* Glossary tooltips for vision.neuralavb.com (same idea as the mechinterp book).
 
    Automatic: the first time a glossary word appears in the article text (div.prose, not the paper list),
    it gets a dotted underline and an (i) icon. Hover or click it to see the definition.
